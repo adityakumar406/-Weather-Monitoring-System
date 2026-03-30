@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Weather Monitor - Home{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto text-center">
+        <div class="hero-section">
+            <i class="fas fa-cloud-meatball display-1 text-primary mb-4"></i>
+            <h1 class="display-4 fw-bold mb-4">Weather Monitor</h1>
+            <p class="lead mb-5">Get real-time weather updates and forecasts for any city worldwide.</p>
+            
+            <div class="search-box p-4 rounded-4 shadow-lg">
+                <h3>Check Weather</h3>
+                <div class="input-group input-group-lg">
+                    <input type="text" id="cityInput" class="form-control" placeholder="Enter city name (e.g., London, New York)">
+                    <button class="btn btn-primary" id="searchBtn">
+                        <i class="fas fa-search"></i> Get Weather
+                    </button>
+                </div>
+            </div>
+            
+            <div id="weatherResult" class="mt-5"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('searchBtn').addEventListener('click', function() {
+    const city = document.getElementById('cityInput').value.trim();
+    if (city) {
+        fetch(`/api/weather/${encodeURIComponent(city)}`)
+            .then(response => response.json())
+            .then(data => {
+                displayWeather(data);
+            })
+            .catch(error => {
+                document.getElementById('weatherResult').innerHTML = 
+                    '<div class="alert alert-danger">Error fetching weather data</div>';
+            });
+    }
+});
+
+function displayWeather(data) {
+    const resultDiv = document.getElementById('weatherResult');
+    if (data.error) {
+        resultDiv.innerHTML = `<div class="alert alert-warning">City not found: ${data.error}</div>`;
+        return;
+    }
+    
+    const current = data.current;
+    const temp = Math.round(current.main.temp);
+    const desc = current.weather[0].description;
+    const icon = current.weather[0].icon;
+    
+    resultDiv.innerHTML = `
+        <div class="card shadow-lg border-0">
+            <div class="card-body p-5">
+                <div class="row align-items-center">
+                    <div class="col-md-4 text-center">
+                        <img src="http://openweathermap.org/img/wn/${icon}@4x.png" alt="Weather icon" class="img-fluid">
+                        <h2 class="mt-3">${temp}°C</h2>
+                        <p class="text-muted">${desc}</p>
+                    </div>
+                    <div class="col-md-8">
+                        <h4><i class="fas fa-map-marker-alt"></i> ${current.name}, ${current.sys.country}</h4>
+                        <div class="row mt-4">
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <i class="fas fa-thermometer-half text-danger fs-1"></i>
+                                    <div>Feels like ${Math.round(current.main.feels_like)}°C</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <i class="fas fa-tint text-primary fs-1"></i>
+                                    <div>${current.main.humidity}%</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <i class="fas fa-wind text-info fs-1"></i>
+                                    <div>${current.wind.speed} m/s</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="text-center">
+                                    <i class="fas fa-eye fs-1"></i>
+                                    <div>${current.main.pressure} hPa</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+</script>
+{% endblock %}
